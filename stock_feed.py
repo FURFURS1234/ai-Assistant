@@ -287,7 +287,7 @@ def _load_sk(dll_path=None):
     """載入群益的 ctypes 範例包裝器，並明確使用指定版本的 SKCOM.dll。
 
     SKCOM.dll 不是單一檔案：同版本的 Solace/Proxy 等相依 DLL 必須一起被
-    Windows 找到。預設使用使用者確認可連線的 PythonExampleV2\Quote 版本。
+    Windows 找到。預設使用使用者確認可連線的 PythonExampleV2/Quote 版本。
     """
     dll_path = os.path.abspath(dll_path or os.environ.get("CAPITAL_SKCOM_DLL", DEFAULT_SKCOM_DLL))
     if not os.path.isfile(dll_path):

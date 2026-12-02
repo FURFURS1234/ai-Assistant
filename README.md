@@ -105,8 +105,8 @@ flowchart LR
 需要 Python 3.10 以上，以及一組 [Gemini API 金鑰](https://aistudio.google.com/apikey)。
 
 ```bash
-git clone https://github.com/<你的帳號>/amadeus.git
-cd amadeus
+git clone https://github.com/FURFURS1234/ai-Assistant.git
+cd ai-Assistant
 pip install -r requirements.txt
 copy .env.example .env        # macOS／Linux 用 cp；然後在 .env 填入 GEMINI_API_KEY
 python web_amadeus.py         # 開啟 http://127.0.0.1:5000

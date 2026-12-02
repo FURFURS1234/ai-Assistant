@@ -1,0 +1,4 @@
+# 換行格式：.bat 一定要用 Windows 的 CRLF，否則用「Download ZIP」下載時 goto 標籤可能失效
+* text=auto
+*.bat text eol=crlf
+*.cmd text eol=crlf
