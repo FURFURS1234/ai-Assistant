@@ -1,8 +1,10 @@
+# Amadeus web server dependencies (Python 3.10+)
+# Keep this file ASCII-only: pip on non-UTF-8 Windows (e.g. Traditional Chinese, cp950) cannot read other characters.
 flask
 requests
 google-genai
-# 一起看 YouTube（字幕）
+# Watch YouTube together (subtitles)
 youtube-transcript-api
-# 群益 SKCOM 報價（只有 Windows、要用內建看盤連線才需要）
+# Capital Securities SKCOM real-time quotes (Windows only)
 comtypes; sys_platform == "win32"
 pywin32; sys_platform == "win32"
