@@ -1,0 +1,8 @@
+flask
+requests
+google-genai
+# 一起看 YouTube（字幕）
+youtube-transcript-api
+# 群益 SKCOM 報價（只有 Windows、要用內建看盤連線才需要）
+comtypes; sys_platform == "win32"
+pywin32; sys_platform == "win32"

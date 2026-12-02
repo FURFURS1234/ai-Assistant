@@ -1,0 +1,37 @@
+# ===== 金鑰與個人資料（絕對不要上傳）=====
+.env
+# 她的記憶、對話紀錄、財經與自選股資料、登入用的 .secret_key（注意：.gitignore 不能在同一行後面寫註解）
+memory/
+tts_samples/
+tts_test.wav
+amadeus_output.wav
+
+# ===== Python =====
+_libs/
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# ===== 備份、壓縮檔、大型執行檔 =====
+*.bak
+*.bak_*
+*.zip
+*.rar
+*.tar.gz
+*.old
+ngrok.exe*
+
+# ===== 第三方 SDK / 模型（請自行確認授權後再決定要不要上傳）=====
+CapitalAPI_*/
+voice_profile/
+
+# ===== 有版權的素材：自己準備，不要上傳（說明見 README）=====
+static/kurisu/*
+!static/kurisu/README.md
+static/music/*
+!static/music/README.md
+static/assets/
+voice_server/Style-Bert-VITS2/
+model_assets/
+stock_data/

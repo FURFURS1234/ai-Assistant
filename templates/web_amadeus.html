@@ -1,0 +1,253 @@
+
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#070b14">
+    <title>Amadeus System</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.jsdelivr.net/gh/dylanNew/live2d/webgl/Live2D/lib/live2d.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pixi.js/5.3.12/pixi.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/pixi-live2d-display/dist/cubism2.min.js"></script>
+
+    <link rel="stylesheet" href="/static/web/css/amadeus.css">
+</head>
+<body>
+    <div id="backdrop"></div>
+    <canvas id="live2d-canvas"></canvas>
+
+    <div id="start-screen">
+        <h1>Amadeus</h1>
+        <p class="offline">尚未連線</p>
+        <div class="nixie" aria-hidden="true"><span>1</span><span class="dot">.</span><span>0</span><span>4</span><span>8</span><span>5</span><span>9</span><span>6</span></div>
+        <div class="nixie-label">世界線變動率</div>
+        <button id="start-btn" onclick="initSystem()">連線</button>
+    </div>
+
+    <div id="ui">
+        <div id="side-left">
+            <div id="brand">
+                <div class="name">Amadeus</div>
+                <div class="sub">牧瀨紅莉棲</div>
+                <div id="state" data-state="idle"><i></i><span>待機中</span></div>
+            <div class="brand-actions">
+                <button id="music-btn" class="mini-btn" onclick="toggleMusicPop()" title="背景音樂" aria-label="背景音樂"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><span>音樂</span></button>
+                <button id="mem-btn" class="mini-btn" onclick="openMemory()" title="她的記憶" aria-label="她的記憶"><svg viewBox="0 0 24 24"><path d="M6 3.5h12v17l-6-4-6 4z"/></svg><span>記憶</span></button>
+                <button id="fin-btn" class="mini-btn" onclick="openFinance()" title="財經快訊" aria-label="財經快訊"><svg viewBox="0 0 24 24"><path d="M5 5h11a2 2 0 0 1 2 2v12H7a2 2 0 0 1-2-2zM18 9h2v8a2 2 0 0 1-2 2M8.5 9h6M8.5 13h6M8.5 16h3"/></svg><span>財經</span></button>
+                <button id="stock-btn" class="mini-btn" onclick="toggleStockPanel()" title="一起看盤" aria-label="一起看盤"><svg viewBox="0 0 24 24"><path d="M4 4v16h16M8 15l3.5-4.5 3 2.5L19 7"/></svg><span>看盤</span></button>
+            </div>
+            </div>
+            <div id="camera-container"><div class="live-badge">REC</div><video id="camera-stream" autoplay playsinline muted></video></div>
+        </div>
+
+        <section id="chat-panel" class="panel">
+            <div id="chat-box" aria-live="polite"></div>
+            <div class="input-area">
+                <div class="tools">
+                    <button id="cam-btn" class="icon-btn" onclick="toggleCamera()" title="開啟相機" aria-label="開啟相機"><svg viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+                    <button id="eye-btn" class="icon-btn" onclick="toggleAutoVision()" title="自動觀察" aria-label="自動觀察"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg></button>
+                    <button id="mic-btn" class="icon-btn" onclick="toggleMic()" title="語音輸入" aria-label="語音輸入"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button>
+                    <button id="vad-btn" class="icon-btn" onclick="toggleVad()" title="持續聆聽（說完自動送出）" aria-label="持續聆聽"><svg viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg></button>
+                    <button id="watch-btn" class="icon-btn" onclick="onWatchBtn()" title="一起看影片" aria-label="一起看影片"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10 9.5v5l4.5-2.5z"/></svg></button>
+                </div>
+                <input type="text" id="user-input" placeholder="輸入或說話..." autocomplete="off" onkeypress="if(event.key === 'Enter') sendMessage()">
+                <button id="send-btn" onclick="sendMessage()">傳送</button>
+            </div>
+        </section>
+    </div>
+
+    <div id="video-win">
+        <div class="vw-bar" id="vw-bar">
+            <span class="vw-badge"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="4"/><path d="M10 9.5v5l4.5-2.5z"/></svg></span>
+            <span class="vw-title" id="vw-title">一起看</span>
+            <button class="vw-btn sm" id="focus-btn" onclick="toggleFocus()" title="專心模式：她不會插話，但會記住內容（快捷鍵 C）"><svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0-6 6c0 2.4 1.2 3.7 2.2 5 .8 1 1.3 1.9 1.3 3a2.5 2.5 0 0 0 5 0"/><path d="M4 4l16 16"/></svg>專心<kbd>C</kbd></button>
+            <button class="vw-btn sm ico" id="gear-btn" onclick="toggleWatchPop()" title="版面與設定" aria-label="版面與設定"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+            <button class="vw-btn sm ico" onclick="exitWatchMode()" title="結束一起看" aria-label="結束一起看"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+        <div class="vw-body" id="vw-body"><div id="yt-holder"></div></div>
+        <div class="vw-resize" id="vw-resize" title="拖曳調整影片大小"></div>
+    </div>
+
+    <div id="char-grab" title="拖曳移動、滾輪或雙指縮放"></div>
+
+    <div id="watch-pop">
+        <div class="pop-h">版面與設定</div>
+        <div class="pop-row"><label for="sl-video">影片大小</label><output id="o-video"></output></div>
+        <input type="range" id="sl-video" min="20" max="98" step="1">
+        <div class="pop-row"><label for="sl-char">角色大小</label><output id="o-char"></output></div>
+        <input type="range" id="sl-char" min="12" max="130" step="1">
+        <div class="pop-row"><label>她的話多程度</label></div>
+        <div class="seg" id="seg-talk"><button data-v="90">少一點</button><button data-v="45">普通</button><button data-v="25">多一點</button></div>
+        <select id="sel-talk" hidden><option value="90">少一點</option><option value="45" selected>普通</option><option value="25">多一點</option></select>
+        <div class="pop-actions"><button onclick="resetWatchLayout()">重置版面</button><button onclick="openWatchDialog()">換影片</button></div>
+        <p class="keys"><kbd>C</kbd> 專心模式　<kbd>空白鍵</kbd> 暫停或播放　<kbd>←</kbd><kbd>→</kbd> 快轉 5 秒<br>拖曳影片標題列或她本人來移動，拖曳影片右下角縮放，滾輪可以縮放她。</p>
+    </div>
+
+    <div id="fin-dialog" role="dialog" aria-modal="true" aria-labelledby="fin-title">
+        <div class="mem-card">
+            <div class="mem-head"><h2 id="fin-title">財經快訊</h2><button class="mem-ico" onclick="closeFinance()" title="關閉" aria-label="關閉"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+            <div class="mem-stats" id="fin-stats"></div>
+            <div class="fin-tabs" role="tablist">
+                <button class="fin-tab on" data-tab="news">快訊</button>
+                <button class="fin-tab" data-tab="watch">關注清單</button>
+                <button class="fin-tab" data-tab="settings">設定</button>
+            </div>
+            <div class="mem-body" id="fin-body"></div>
+        </div>
+    </div>
+
+    <div id="memory-dialog" role="dialog" aria-modal="true" aria-labelledby="mem-title">
+        <div class="mem-card">
+            <div class="mem-head"><h2 id="mem-title">她的記憶</h2><button class="mem-ico" onclick="closeMemory()" title="關閉" aria-label="關閉"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+            <div class="mem-stats" id="mem-stats"></div>
+            <div class="mem-tabs" role="tablist">
+                <button class="mem-tab on" data-tab="facts">關於你</button>
+                <button class="mem-tab" data-tab="episodes">回憶</button>
+                <button class="mem-tab" data-tab="followups">她想問的</button>
+                <button class="mem-tab" data-tab="settings">設定</button>
+            </div>
+            <div class="mem-body" id="mem-body"></div>
+        </div>
+    </div>
+
+    <div id="music-pop">
+        <div id="music-title">內建氛圍音樂</div>
+        <div class="mp-ctrl" id="mp-ctrl">
+            <button class="icon-btn" onclick="musicNext(-1)" title="上一首" aria-label="上一首"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5L9 12l10 7z"/></svg></button>
+            <button class="icon-btn" onclick="musicToggle()" title="播放或暫停" aria-label="播放或暫停"><svg class="pl" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg><svg class="pa" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+            <button class="icon-btn" onclick="musicNext(1)" title="下一首" aria-label="下一首"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7z"/></svg></button>
+        </div>
+        <label for="mp-vol">音量</label>
+        <input type="range" id="mp-vol" min="0" max="100" step="1">
+        <label for="mp-src">曲目</label>
+        <select id="mp-src"></select>
+        <p class="keys">把沒有版權的音樂（mp3、ogg、wav、m4a）放進 static/music 資料夾，打開這個面板就會出現在曲目裡。她說話或你按麥克風時，音樂會自動變小聲。</p>
+    </div>
+
+    <div id="watch-dialog" role="dialog" aria-modal="true" aria-labelledby="wd-title">
+        <div class="wd-card">
+            <div class="wd-head"><span class="wd-ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="4"/><path d="M10 9.5v5l4.5-2.5z"/></svg></span><div><h2 id="wd-title">一起看影片</h2><p>貼上 YouTube 連結，她會陪你一起看，也一起聊。</p></div></div>
+            <div class="wd-body">
+                <div class="wd-input"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><input type="text" id="watch-url" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off"></div>
+                <div class="wd-preview" id="wd-preview"><img id="wd-thumb" alt="" onerror="this.style.visibility='hidden'" onload="this.style.visibility='visible'"><div class="meta"><b id="wd-pid"></b>連結沒問題，按「開始一起看」就會載入。</div></div>
+                <div class="wd-msg" id="watch-msg"></div>
+                <div class="wd-recent" id="wd-recent"></div>
+            </div>
+            <div class="wd-actions"><button onclick="closeWatchDialog()">取消</button><button class="primary" id="wd-go" onclick="startWatch()">開始一起看</button></div>
+        </div>
+    </div>
+
+    <div id="stock-win" role="region" aria-label="看盤">
+        <div class="sk-bar" id="sk-bar">
+            <span class="sk-logo"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-6"/></svg></span>
+            <span class="sk-title">看盤</span>
+            <span class="sk-status" id="sk-status" data-s="off"><i></i><span>等待報價</span></span>
+            <button class="vw-btn accent" onclick="stockAsk()" title="請她評論目前的盤面"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4zM19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>請她看</button>
+            <button class="vw-btn ico" onclick="closeStockPanel()" title="關閉看盤" aria-label="關閉看盤"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+        <div class="sk-tabs" role="tablist">
+            <button id="sk-tab-list" class="on" role="tab" onclick="skView('list')">自選股</button>
+            <button id="sk-tab-chart" role="tab" onclick="skView('chart')">K 線圖</button>
+            <button id="sk-tab-alert" role="tab" onclick="skView('alert')">到價通知<em id="sk-alert-n"></em></button>
+        </div>
+
+        <div class="sk-view" id="sk-v-list">
+            <div class="sk-strip" id="sk-strip"></div>
+            <div class="sk-login" id="sk-login">
+                <div class="lg-line"><span class="lg-dot"></span><span class="sk-login-msg" id="sk-login-msg">尚未登入群益（支援台股與期貨 TM00、UNF00）</span><button class="vw-btn" id="sk-login-btn" onclick="skcomToggleLogin()">登入報價</button></div>
+                <div class="lg-form">
+                    <input type="text" id="sk-uid" placeholder="群益帳號（身分證）" autocomplete="off" autocapitalize="characters" spellcheck="false">
+                    <input type="password" id="sk-pwd" placeholder="群益密碼" autocomplete="off">
+                </div>
+            </div>
+            <div class="sk-add">
+                <input type="text" id="sk-code" placeholder="加入自選股，如 2330、TM00、UNF00" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false">
+                <button class="vw-btn" onclick="stockAdd()">加入</button>
+            </div>
+            <div class="sk-list" id="sk-list"></div>
+            <div class="sk-foot">
+                <label><input type="checkbox" id="sk-auto" checked>她會主動插話</label>
+                <select id="sk-talk" aria-label="她的話多程度"><option value="240">少一點</option><option value="120" selected>普通</option><option value="60">多一點</option></select>
+                <span class="tm" id="sk-time"></span>
+            </div>
+        </div>
+
+        <div class="sk-view" id="sk-v-chart">
+            <div class="ck-top">
+                <select id="ck-sym" aria-label="選擇標的"></select>
+                <input type="text" id="ck-code" placeholder="輸入代號" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false">
+                <button class="vw-btn" id="ck-go" onclick="ckGo()">切換</button>
+                <span class="ck-spacer"></span>
+                <button class="vw-btn" id="ck-draw" onclick="ckToggleDraw()" title="按一下，再點圖表放置水平線">＋畫線</button>
+                <button class="vw-btn" id="ck-lines-btn" onclick="ckPop('lines')">水平線 0</button>
+                <button class="vw-btn ico" id="ck-set-btn" onclick="ckPop('set')" title="圖表設定" aria-label="圖表設定"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+            </div>
+            <div class="ck-top">
+                <div class="ck-px" id="ck-px"></div>
+                <span class="ck-spacer"></span>
+                <div class="ck-tf" id="ck-tf"></div>
+            </div>
+            <div class="ck-read" id="ck-read"></div>
+            <div class="ck-wrap" id="ck-wrap">
+                <canvas id="ck-canvas"></canvas>
+                <div class="ck-empty" id="ck-empty">選一檔標的來看 K 線</div>
+                <div class="ck-pop" id="ck-pop-set" hidden>
+                    <div class="ck-pop-h">圖表設定<button onclick="ckPop('')" aria-label="關閉">×</button></div>
+                    <div class="ck-row"><label for="ck-n">載入 K 棒數量</label><input type="number" id="ck-n" min="20" max="2000" step="10"></div>
+                    <div class="ck-sub">均線 MA（收盤價，天數／根數）</div>
+                    <div id="ck-ma-list"></div>
+                    <div class="ck-row"><button class="vw-btn" id="ck-ma-add">＋ 新增均線</button></div>
+                    <div class="ck-row"><label><input type="checkbox" id="ck-vol">顯示成交量</label><button class="vw-btn" id="ck-reset">重設</button></div>
+                </div>
+                <div class="ck-pop" id="ck-pop-lines" hidden>
+                    <div class="ck-pop-h">水平線<button onclick="ckPop('')" aria-label="關閉">×</button></div>
+                    <div class="ck-row"><input type="number" id="ck-line-px" inputmode="decimal" step="any" placeholder="輸入價格"><button class="vw-btn" id="ck-line-add">加入</button></div>
+                    <div id="ck-line-list"></div>
+                    <div class="ck-hint">鈴鐺＝到價就打電話通知你。圖上也可以直接拖曳線調整價格，雙擊線刪除。</div>
+                    <div class="ck-row"><button class="vw-btn" id="ck-line-clear">清除這檔全部水平線</button></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="sk-view" id="sk-v-alert">
+            <div class="sk-hint">到價時會用來電鈴聲叫你，接聽後她會告訴你發生了什麼事。</div>
+            <div class="sk-add">
+                <select id="pa-sym" aria-label="標的"></select>
+                <input type="number" id="pa-px" inputmode="decimal" step="any" placeholder="到價（漲到／跌到）">
+                <button class="vw-btn" onclick="paAdd()">新增</button>
+            </div>
+            <div class="sk-list" id="pa-list"></div>
+            <div class="sk-foot">
+                <label><input type="checkbox" id="pa-sound" checked>來電鈴聲</label>
+                <button class="vw-btn" onclick="ringTest()">試鈴聲</button>
+                <span class="tm" id="pa-hint">到價響一次就移除</span>
+            </div>
+        </div>
+        <div class="sk-grip" id="sk-grip" title="拖曳調整大小"></div>
+    </div>
+
+    <div id="call-card" role="alertdialog" aria-live="assertive" aria-label="到價通知來電" hidden>
+        <div class="call-ic"><span class="ring"></span><span class="ring r2"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg></div>
+        <div class="call-tx"><span class="call-lab">價格提醒來電</span><b id="call-title">到價通知</b><small class="sub" id="call-sub"></small></div>
+        <button class="call-btn no" onclick="callHangup()" aria-label="掛斷" title="掛斷"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg></button>
+        <button class="call-btn yes" onclick="callAnswer()" aria-label="接聽" title="接聽"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg></button>
+    </div>
+
+    <audio id="tts-player" style="display: none;" crossorigin="anonymous"></audio>
+
+    <script src="/static/web/js/01-core.js"></script>
+    <script src="/static/web/js/02-watch-video.js"></script>
+    <script src="/static/web/js/03-music.js"></script>
+    <script src="/static/web/js/04-memory.js"></script>
+    <script src="/static/web/js/05-finance.js"></script>
+    <script src="/static/web/js/06-stock.js"></script>
+    <script src="/static/web/js/07-stock-chart.js"></script>
+    <script src="/static/web/js/08-price-alert.js"></script>
+    <script src="/static/web/js/09-vad.js"></script>
+</body>
+</html>
