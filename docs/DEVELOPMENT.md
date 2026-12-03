@@ -1,5 +1,17 @@
 # 開發說明
 
+## 執行測試
+
+```bash
+pip install pytest
+pytest                              # Python：安全、設定、群益登入、專案檢查
+node tests/js/test_vad.js           # 持續聆聽的起訖判斷
+node tests/js/test_vad_browser.js   # 瀏覽器辨識引擎
+```
+
+測試會把程式複製到暫存資料夾再執行，不會讀到或改動你自己的 `.env`、`memory/`。
+GitHub Actions（`.github/workflows/tests.yml`）會在每次 push 時自動執行同樣的測試。
+
 給想修改或延伸這個專案的人：檔案結構、各功能的設定與注意事項。安裝與功能介紹請看 [README](../README.md)。
 
 ## 安全：從手機或 ngrok 連線

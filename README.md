@@ -8,6 +8,7 @@
 ![Live2D](https://img.shields.io/badge/Live2D-Cubism%202-FF6F61)
 ![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Web-lightgrey)
 ![License](https://img.shields.io/badge/License-MIT-green)
+[![tests](https://github.com/FURFURS1234/ai-Assistant/actions/workflows/tests.yml/badge.svg)](https://github.com/FURFURS1234/ai-Assistant/actions/workflows/tests.yml)
 
 結合大型語言模型、Live2D 角色、語音合成與語音辨識的個人助手。
 除了聊天，她還會記住你說過的事、陪你一起看 YouTube、盯盤報價、推送財經快訊。
@@ -93,6 +94,17 @@ flowchart LR
 - 擋跨站請求（檢查 Origin）、登入失敗次數限制、密碼變更後舊登入自動失效、Flask 除錯頁在對外模式強制關閉。
 - 金鑰與個人資料只放在 `.env`、`memory/`，並由 `.gitignore` 排除。
 - 以自動化測試逐一檢查所有路由在未登入時都會被擋下。
+
+### 自動化測試
+
+每次 push 都會由 GitHub Actions 在 Python 3.10／3.12 與 Node.js 上執行（[`tests/`](tests/)）：
+
+- **安全**：所有路由未登入時一律被擋、登入／登出、跨站請求、DNS rebinding、暴力破解鎖定、上傳大小限制
+- **語音輸入**：VAD 起訖判斷、回音忽略、瀏覽器辨識引擎（在 Node 中模擬瀏覽器）
+- **群益登入**：以模擬元件重現「重新登入回傳 1129」的問題並驗證修正
+- **專案檢查**：語法、`requirements.txt` 編碼、`.bat` 換行格式、`.gitignore` 規則
+
+本機執行：`pip install pytest` 後執行 `pytest`，以及 `node tests/js/test_vad.js`。
 
 ### 其他
 
@@ -180,6 +192,7 @@ modules/              後端功能模組（每個檔案一個 Blueprint）
   skcom.py              群益 SKCOM 即時報價
   security.py           登入與安全機制
   tts.py / stt.py       語音合成／語音辨識
+tests/                自動化測試（pytest ＋ Node.js）
 templates/            網頁骨架
 static/web/           前端程式（js/ 依 01～09 順序載入）與樣式
 voice_server/         語音伺服器（搭配 Style-Bert-VITS2）

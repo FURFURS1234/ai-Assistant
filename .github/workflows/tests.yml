@@ -1,0 +1,44 @@
+# 每次 push 或開 Pull Request 時，自動在 GitHub 的雲端電腦上跑全部測試。
+# 結果會顯示在 commit 旁邊（綠勾／紅叉）與 README 的 tests 徽章。
+name: tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install dependencies
+        run: pip install -r requirements.txt pytest
+      - name: Run tests
+        run: pytest -v
+
+  javascript:
+    name: JavaScript
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Syntax check
+        run: for f in static/web/js/*.js; do node --check "$f"; done
+      - name: Voice input (VAD) tests
+        run: |
+          node tests/js/test_vad.js
+          node tests/js/test_vad_browser.js
